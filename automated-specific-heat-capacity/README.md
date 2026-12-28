@@ -1,154 +1,160 @@
-# Experiment 26: Automated Cooling Method
+# Automated Specific Heat Capacity Measurement — Experiment 26
 
-**Specific heat capacity of coconut oil using water as a reference**
+![Arduino](https://img.shields.io/badge/Arduino-Embedded%20Systems-00878F?logo=arduino&logoColor=white) ![Python](https://img.shields.io/badge/Python-Data%20Analysis-3776AB?logo=python&logoColor=white)
 
-This project uses Arduino to automatically control cooling and record
-temperature against elapsed time. Python saves and analyzes the data.
+An academic physics automation project by **Gishani Chamathka — University of Colombo**.
 
-## 1. Project files
+## Overview
 
-| File / folder | Purpose |
+This project integrates Arduino-based temperature sensing, automatic fan control and Python-based data acquisition to investigate the specific heat capacity of coconut oil using water as a reference. The system records cooling curves between nominal temperatures of 70 °C and 40 °C and compares covered and uncovered calorimeter configurations.
+
+## Features
+
+- Automatic temperature monitoring using a DS18B20 sensor.
+- Temperature-triggered control of a 12 V cooling fan.
+- Real-time serial data acquisition, CSV logging and live plotting.
+- Offline cooling-curve fitting using Newton's law of cooling.
+- Comparison of cooling duration, mass loss and illustrative specific heat estimates.
+- Sensor fault handling and automatic fan shutdown.
+
+## Hardware
+
+Arduino-compatible controller (the supplied documentation specifies Arduino Uno), DS18B20 temperature probe, 4.7 kΩ pull-up resistor, 12 V DC fan and external supply, BC547/IRFZ44N driver, calorimeter, aluminium lid, balance, heating equipment and stand.
+
+| Interface | Configuration |
 |---|---|
-| `Arduino/Experiment26/Experiment26.ino` | Arduino fan control and temperature acquisition |
-| `collect_data.py` | Live data recording and plotting |
-| `analyze_data.py` | Analysis of cooling curves, mass loss and specific heat |
-| `17220 al eaperiment data.xlsx` | Latest supplied workbook, included under the filename expected by the analysis code |
-| `graphs/` | Six graphs and three result CSV files |
-| `requirements.txt` | Required Python libraries |
-
-## 2. Apparatus and Arduino setup
-
-- Arduino Uno
-- DS18B20 waterproof temperature probe
-- 4.7 kΩ pull-up resistor on the sensor data line
-- 12 V DC fan and external DC supply
-- IRFZ44N MOSFET, BC547 transistor and associated driver components
-- Calorimeter, aluminium lid, balance, heating equipment and stand
-
-**Pin configuration**
-
-| Connection | Setting |
-|---|---|
-| Temperature sensor data | D2 |
-| Fan driver control | D8 |
-| Serial communication | 9600 baud |
+| DS18B20 data | D2 |
+| Fan driver | D8 |
+| Serial baud rate | 9600 |
 | Fan logic | LOW = ON; HIGH = OFF |
 
-The code assumes the final active-low BC547/IRFZ44N driver, not a direct
-MOSFET gate connection. Verify the polarity before heating. The fan is powered
-from its external supply, not the Arduino digital pin, with a common ground.
-The driver may briefly activate on Arduino reset until setup() runs.
+Use an external fan supply with a common ground. Verify driver polarity and compatibility with the actual board before operating; do not power the fan directly from a GPIO pin.
 
-**Upload the sketch**
+## Operating sequence
 
-1. Open the Arduino sketch in Arduino IDE.
-2. Install **OneWire** and **DallasTemperature** using Library Manager.
-3. Select **Arduino Uno** and the correct COM port.
-4. Upload the sketch. Test fan switching and temperature sensing before heating.
+1. Heat the liquid to approximately 75 °C (arming threshold: 74.5 °C).
+2. Wait until the temperature falls to 70 °C or below.
+3. Switch on the fan and begin recording elapsed time and temperature.
+4. Switch off the fan when the temperature reaches 40 °C or below.
+5. Save and analyze the cooling data. Reset the Arduino before another trial.
 
-## 3. Run an experiment
+## Repository structure
 
-### Install Python packages
+```text
+Experiment26/
+├── Arduino/
+│   └── Experiment26_Original.ino
+├── collect_data.py
+├── analyze_data.py
+├── plot_cooling_graphs.py
+├── requirements.txt
+├── 17220 al eaperiment data.xlsx
+├── graphs/
+│   ├── 01_cooling_curves.png
+│   ├── 02_water_newton_fits.png
+│   ├── 03_fit_residuals.png
+│   ├── 04_cooling_times.png
+│   ├── 05_mass_loss.png
+│   ├── 06_specific_heat_estimates.png
+│   └── Result CSV files
+├── report.docx
+├── Experiment_26_Automated_Cooling.mp4
+└── README.md
+```
 
-Extract the ZIP. Open Command Prompt inside the extracted Experiment26 folder:
+## Getting started
+
+### Arduino setup
+
+Install the OneWire and DallasTemperature libraries in Arduino IDE. Open `Arduino/Experiment26_Original.ino` (allow the IDE to create a matching sketch folder if prompted), select the actual board and serial port, and upload. Test sensor readings and fan switching before heating.
+
+### Python setup
+
+From the project directory, install the dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### Start data collection
+### Live data collection
 
-Close Arduino Serial Monitor before opening the Python program.
+Close Arduino Serial Monitor and run the following command before heating:
 
 ```bash
 python collect_data.py --port COM3 --name water_lid_1
 ```
 
-Change COM3 to your Arduino COM port and choose a unique trial name.
-Connect Python **before heating**, because opening the serial port can reset
-the Uno.
+Replace `COM3` with your actual serial port. CSV data, raw serial logs and a cooling plot are saved in `recordings/`.
 
-### Automatic cooling sequence
-
-| Stage | Operation |
-|---|---|
-| Heat liquid to about 75°C | Arduino arms at 74.5°C |
-| Temperature decreases to 70°C or below | Fan switches ON and logging starts |
-| Cooling continues | Record actual elapsed time and temperature about every second |
-| Temperature reaches 40°C or below | Fan switches OFF and recording ends |
-
-Results are saved in the automatically created `recordings/` folder:
-
-- CSV file containing elapsed time and temperature.
-- Original serial output text file.
-- PNG graph of the cooling curve.
-
-The fan remains under Arduino control if Python is closed. A sensor fault turns
-the fan off. Reset the Arduino before the next run; retain incomplete runs
-separately. Actual threshold readings need not be exactly 70.00 or 40.00°C.
-
-## 4. Analyze the included datasets
-
-From the Experiment26 folder, run:
+### Offline analysis
 
 ```bash
 python analyze_data.py
+python plot_cooling_graphs.py
 ```
 
-No Arduino connection is required for offline analysis. The program reads
-the supplied Excel file without changing it, and saves the following to
-`graphs/`:
-
-1. **01_cooling_curves.png** — Temperature vs. time for all six datasets.
-2. **02_water_newton_fits.png** — Water cooling curves and model fits.
-3. **03_fit_residuals.png** — Differences between recorded/supplied and fitted temperatures.
-4. **04_cooling_times.png** — Comparison of cooling duration.
-5. **05_mass_loss.png** — Percentage liquid mass loss.
-6. **06_specific_heat_estimates.png** — Illustrative coconut oil specific heat estimates.
-
-CSV results: cooling_statistics.csv, mass_statistics.csv,
-specific_heat_estimates.csv.
-
-By default the cooling model assumes an ambient temperature of 25°C.
-If an independently measured ambient temperature is available, specify it:
+The analysis uses the included Excel workbook. The default ambient temperature is 25 °C; use an independently measured value if available, for example:
 
 ```bash
 python analyze_data.py --ambient 24.5
 ```
 
-## 5. Calculation method
+## Scientific method
 
-Newton's law model:
+Newton's cooling model:
 
-    T(t) = Ta + (T0 - Ta) exp(-k t)
+$$T(t)=T_a+(T_0-T_a)e^{-kt}$$
 
-For matching cooling geometries, temperature limits and heat-transfer
-conductance:
+For equivalent heat-transfer conditions and temperature limits, the comparative cooling-time method estimates the oil specific heat as:
 
-    C_water = m_water × c_water + C_vessel_water
+$$c_o=\frac{(m_w c_w+C_{v,w})(t_o/t_w)-C_{v,o}}{m_o}$$
 
-    c_oil = [C_water × (t_oil / t_water) - C_vessel_oil] / m_oil
+Here, $m$ denotes liquid mass, $c$ specific heat, $C_v$ vessel and lid heat capacity, and $t$ cooling duration. Subscripts $w$ and $o$ refer to water and oil. The analysis assumes a copper vessel and aluminium lid; verify the actual vessel material before interpreting the estimates.
 
-    C_vessel = m_copper × c_copper + m_lid × c_aluminium
+## Results
 
-Use masses in kg and specific heat in J/(kg·K). Reference values:
-water 4180, copper 385, aluminium 900 and coconut oil approximately 2000.
+![Cooling curves](graphs/01_cooling_curves.png)
 
-RMSE and R² measure model fit, not absolute temperature sensor accuracy.
-Percentage differences from the oil reference do not quantify uncertainty.
+| Trial | Cooling duration (s) |
+|---|---:|
+| Water without lid 1 | 475.99 |
+| Water without lid 2 | 507.99 |
+| Water with lid 1 | 724.99 |
+| Water with lid 2 | 675.99 |
+| Oil 1 (adjusted time axis) | 405 |
+| Oil 2 (adjusted time axis) | 415 |
 
-## 6. Data and experimental limitations
+![Specific heat estimates](graphs/06_specific_heat_estimates.png)
 
-The four water datasets contain recorded cooling times. Oil 1 and Oil 2
-contain adjusted time axes (405 s and 415 s); they are included for
-illustrative calculations, not independent validation. The latest supplied
-workbook has identical cell values to the preceding workbook. Check the oil
-after-weighing labels in the weight sheet.
+The supplied result table gives illustrative coconut oil specific heat estimates of approximately 2,205–2,458 J/(kg·K), compared with an approximate reference of 2,000 J/(kg·K). These are not independently validated experimental measurements.
 
-Maintain the same suspension, lid geometry, fan position, fan speed,
-stirring and probe position for comparable water and oil experiments.
-Measure ambient temperature and avoid direct air-conditioning drafts.
+## Data provenance and limitations
 
-The offline analysis was executed and the Arduino logic and serial collector
-passed simulated tests. Real hardware, circuit polarity and COM port
-operation must be checked before use.
+The original README and analysis scripts identify the oil time axes as adjusted, although the supplied CSV tables label them as measured. Until independently verified, the oil results must be treated as illustrative. Running the analysis regenerates the CSV tables with the adjusted-time labels. Oil after-weighing labels also require verification.
+
+Cooling comparisons depend on consistent vessel geometry, liquid mass, fan position, airflow, probe placement and ambient conditions. RMSE and R² describe model fit, not measurement accuracy or uncertainty. Further controlled trials are needed to validate the specific heat estimates.
+
+## Documentation and demonstration
+
+- [Project report](report.docx)
+- [Project demonstration video](Experiment_26_Automated_Cooling.mp4)
+- [Cooling statistics](graphs/cooling_statistics.csv)
+- [Mass statistics](graphs/mass_statistics.csv)
+- [Specific heat estimates](graphs/specific_heat_estimates.csv)
+
+## Technologies
+
+Arduino IDE · C/C++ · Python · NumPy · pandas · SciPy · Matplotlib · openpyxl · pySerial
+
+## Future improvements
+
+- Repeat oil trials with independently recorded timestamps.
+- Measure ambient temperature continuously and standardize airflow and vessel geometry.
+- Verify mass records, sensor calibration and vessel heat capacity.
+- Quantify measurement uncertainty and repeatability.
+
+## Author
+
+**Gishani Chamathka** — Undergraduate, University of Colombo, Sri Lanka.
+
+Academic project in experimental physics, embedded systems and scientific computing.
